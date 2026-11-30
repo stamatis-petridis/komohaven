@@ -19,14 +19,22 @@ export async function onRequest({ request, env }) {
 
   const key = `avail:${slug}:booked`;
   const lastSyncKey = `avail:${slug}:last_sync`;
+  const blockedKey = `blocked:${slug}:dates`;
+  // ?raw=1 returns OTA bookings only (admin dashboard shows manual blocks separately).
+  const raw = url.searchParams.get("raw") === "1";
+  let blockedRaw = "[]";
   let bookedRaw = "[]";
   let lastSyncRaw = null;
 
   try {
-    const [bookedData, lastSyncData] = await Promise.all([
+    const [bookedData, lastSyncData, blockedData] = await Promise.all([
       kv.get(key),
       kv.get(lastSyncKey),
+      raw ? Promise.resolve(null) : kv.get(blockedKey),
     ]);
+    if (blockedData) {
+      blockedRaw = blockedData;
+    }
     if (bookedData) {
       bookedRaw = bookedData;
     }
@@ -40,6 +48,13 @@ export async function onRequest({ request, env }) {
   let booked;
   try {
     booked = JSON.parse(bookedRaw);
+    if (!raw) {
+      // Public view: manual blocks and paid direct bookings are unavailable too.
+      const blocked = JSON.parse(blockedRaw);
+      if (Array.isArray(blocked)) {
+        booked = [...booked, ...blocked.map((r) => ({ start: r.start, end: r.end }))];
+      }
+    }
   } catch (_err) {
     return jsonResponse({ ok: false, error: "parse_error" }, 500);
   }

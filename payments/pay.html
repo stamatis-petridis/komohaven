@@ -265,7 +265,11 @@
               body: JSON.stringify(ctx),
             });
             if (!res.ok) {
-              throw new Error("Checkout failed");
+              let msg = "";
+              try {
+                msg = (await res.json()).message || "";
+              } catch (_e) {}
+              throw Object.assign(new Error("Checkout failed"), { userMessage: msg });
             }
             const data = await res.json();
             if (data && data.url) {
@@ -279,7 +283,7 @@
             payBtn.textContent = "Pay now";
             statusEl.hidden = false;
             statusEl.textContent =
-              "Unable to start checkout right now. Please try again.";
+              err.userMessage || "Unable to start checkout right now. Please try again.";
           }
         });
 

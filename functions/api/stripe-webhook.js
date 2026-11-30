@@ -8,6 +8,9 @@
 // - TELEGRAM_CHAT_ID
 // - PAYMENTS_KV (optional; used for idempotency + booking storage)
 
+import { PROPERTIES, normalizeSlug as normalizeBookingSlug, isISODate, nightsBetween, addBlockedRange } from "../_lib/booking.js";
+
+const SIG_TOLERANCE_SEC = 300;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const processedInMemory = new Set();
@@ -43,8 +46,6 @@ export async function onRequest({ request, env }) {
     event = await constructEvent(payload, sig, signingSecret);
   } catch (err) {
     const sigPrefix = typeof sig === "string" ? sig.slice(0, 24) : "none";
-    const secretPrefix =
-      typeof signingSecret === "string" ? signingSecret.slice(0, 12) : "none";
     console.error(
       JSON.stringify({
         scope: "stripe_webhook_sigfail",
@@ -52,7 +53,6 @@ export async function onRequest({ request, env }) {
         cfRay: request.headers.get("cf-ray") || null,
         msg: err?.message || String(err),
         sigPrefix,
-        secretPrefix,
         contentLengthBytes:
           typeof rawBuffer?.byteLength === "number" ? rawBuffer.byteLength : payload.length || 0,
       })
@@ -96,7 +96,15 @@ export async function onRequest({ request, env }) {
     customer.name ||
     "Unknown guest";
 
-  const message = buildMessage({
+  // Cross-check what Stripe charged against the server price for these dates.
+  const slug = normalizeBookingSlug(meta.slug || session.client_reference_id || "");
+  const prop = PROPERTIES[slug];
+  const datesOk = isISODate(checkIn) && isISODate(checkOut) && checkIn < checkOut;
+  const expectedCents =
+    prop && datesOk ? prop.rateCents * nightsBetween(checkIn, checkOut) : null;
+  const priceOk = expectedCents !== null && amountCents === expectedCents && currency === "EUR";
+
+  let message = buildMessage({
     propertyLabel,
     amountCents,
     currency,
@@ -107,14 +115,23 @@ export async function onRequest({ request, env }) {
     email: customer.email || "",
     phone: customer.phone || "",
   });
+  if (!priceOk) {
+    message =
+      `⚠️ CHECK THIS PAYMENT: charged ${amountCents} ${currency}, expected ${
+        expectedCents ?? "unknown"
+      } EUR (slug=${slug || "?"}, dates ${checkIn} to ${checkOut}). Dates NOT auto-blocked.\n\n` +
+      message;
+  }
 
   try {
     await persistBooking(env, {
-      slug: meta.slug || session.client_reference_id || propertyLabel,
+      slug: slug || propertyLabel,
       startISO: checkIn,
       endISO: checkOut,
       nights,
       amountCents,
+      expectedCents,
+      priceOk,
       currency,
       propertyLabel,
       customer: {
@@ -129,10 +146,17 @@ export async function onRequest({ request, env }) {
         livemode: session.livemode ?? null,
       },
     });
-    await sendTelegram(env, message);
+    // Block the paid nights so the site, checkout and the OTA iCal export see them.
+    if (priceOk) {
+      await addBlockedRange(env, slug, checkIn, checkOut);
+    }
+    const sent = await sendTelegram(env, message);
+    if (!sent) throw new Error("telegram_send_failed");
     await markProcessed(env, eventId);
   } catch (err) {
-    console.error("Notification error", err);
+    console.error(JSON.stringify({ scope: "webhook_processing_error", eventId, err: err?.message || String(err) }));
+    // Non-2xx makes Stripe retry; all steps above are idempotent.
+    return jsonResponse({ error: "processing_failed" }, 500);
   }
   return jsonResponse({ received: true });
 }
@@ -148,12 +172,16 @@ async function constructEvent(payload, sigHeader, secret) {
     throw new Error("Missing signature or secret");
   }
   const parts = parseStripeSigHeader(sigHeader);
-  if (!parts.timestamp || !parts.signature) {
+  if (!parts.timestamp || parts.signatures.length === 0) {
     throw new Error("Malformed Stripe-Signature header");
+  }
+  const ts = Number(parts.timestamp);
+  if (!Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > SIG_TOLERANCE_SEC) {
+    throw new Error("Timestamp outside tolerance");
   }
   const signedPayload = `${parts.timestamp}.${payload}`;
   const expectedSig = await signPayload(signedPayload, secret);
-  if (!timingSafeEqual(expectedSig, parts.signature)) {
+  if (!parts.signatures.some((sig) => timingSafeEqual(expectedSig, sig))) {
     throw new Error("Signature mismatch");
   }
   return JSON.parse(payload);
@@ -176,11 +204,14 @@ async function signPayload(payload, secret) {
 }
 
 function parseStripeSigHeader(header) {
-  const out = { timestamp: null, signature: null };
+  const out = { timestamp: null, signatures: [] };
   header.split(",").forEach((part) => {
-    const [k, v] = part.split("=", 2);
+    const i = part.indexOf("=");
+    if (i < 0) return;
+    const k = part.slice(0, i).trim();
+    const v = part.slice(i + 1).trim();
     if (k === "t") out.timestamp = v;
-    if (k === "v1") out.signature = v;
+    if (k === "v1" && v) out.signatures.push(v);
   });
   return out;
 }
@@ -302,7 +333,7 @@ function formatDate(value) {
 async function sendTelegram(env, text) {
   const token = env.TELEGRAM_BOT_TOKEN;
   const chatId = env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId || !text) return;
+  if (!token || !chatId || !text) return false;
   const url = `https://api.telegram.org/bot${token}/sendMessage`;
   try {
     const res = await fetch(url, {
@@ -319,12 +350,15 @@ async function sendTelegram(env, text) {
       console.error(
         JSON.stringify({
           scope: "telegram_error",
-          msg: errText,
+          status: res.status,
+          msg: errText.slice(0, 300),
         })
       );
+      return false;
     }
+    return true;
   } catch (_err) {
-    // swallow
+    return false;
   }
 }
 
@@ -350,13 +384,13 @@ async function persistBooking(env, record) {
   if (!record) return;
   const kv = env.PAYMENTS_KV;
   if (!kv || typeof kv.put !== "function" || typeof kv.get !== "function") {
-    console.warn("PAYMENTS_KV not configured; skipping booking persistence.");
-    return;
+    throw new Error("PAYMENTS_KV not configured");
   }
   const slug = normalizeSlug(record.slug) || "unknown";
   const start = record.startISO || "unknown";
   const end = record.endISO || "unknown";
-  const key = `booking:${slug}:${start}:${end}`;
+  const sid = record.stripe?.sessionId ? `:${String(record.stripe.sessionId).slice(-12)}` : "";
+  const key = `booking:${slug}:${start}:${end}${sid}`;
   const data = {
     slug,
     propertyLabel: record.propertyLabel || slug,
@@ -364,22 +398,14 @@ async function persistBooking(env, record) {
     endISO: end,
     nights: record.nights ?? null,
     amountCents: record.amountCents ?? null,
+    expectedCents: record.expectedCents ?? null,
+    priceOk: record.priceOk ?? null,
     currency: record.currency || "EUR",
     customer: record.customer || {},
     stripe: record.stripe || {},
     createdAt: new Date().toISOString(),
   };
-  try {
-    await kv.put(key, JSON.stringify(data));
-  } catch (err) {
-    console.error(
-      JSON.stringify({
-        scope: "kv_write_error",
-        key,
-        err: err?.message || String(err),
-      })
-    );
-  }
+  await kv.put(key, JSON.stringify(data));
 
   const indexKey = `bookings:${slug}`;
   let index = [];

@@ -365,7 +365,7 @@ function getDashboard() {
       try {
         // Fetch booked dates from KV
         console.log('[calendar] fetching /api/availability?slug=' + currentProperty);
-        const bookedRes = await fetch(\`/api/availability?slug=\${currentProperty}\`);
+        const bookedRes = await fetch(\`/api/availability?slug=\${currentProperty}&raw=1\`);
         console.log('[calendar] availability response:', bookedRes.status, bookedRes.statusText);
         if (!bookedRes.ok) {
           throw new Error(\`Failed to fetch availability: \${bookedRes.status} \${bookedRes.statusText}\`);
