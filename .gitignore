@@ -18,7 +18,7 @@ old/
 # node modules
 node_modules/
 empty.json
-availability/__pycache__/
+__pycache__/
 availability/metrics.txt
 
 #
