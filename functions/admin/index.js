@@ -1,153 +1,105 @@
-// GET /admin - Login page
-// POST /admin - Authenticate and set session
+// GET /admin            -> passkey sign-in page (redirects to dashboard if already signed in)
+// GET /admin?invite=... -> one-time passkey enrollment page
+// The old password login is gone: POST /admin returns 410.
+import { getSession } from "../_lib/auth.js";
 
-export async function onRequest(context) {
-  const { request, env } = context;
-
-  if (request.method === 'GET') {
-    return getLoginPage();
+export async function onRequestGet({ request, env }) {
+  const url = new URL(request.url);
+  const invite = url.searchParams.get("invite") || "";
+  if (!invite) {
+    let session = null;
+    try {
+      session = await getSession(request, env);
+    } catch (_e) {}
+    if (session) return Response.redirect(`${url.origin}/admin/dashboard`, 302);
   }
-
-  if (request.method === 'POST') {
-    return handleLogin(request, env);
-  }
-
-  return new Response('Method not allowed', { status: 405 });
+  return new Response(page(Boolean(invite)), {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy":
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    },
+  });
 }
 
-function getLoginPage() {
-  const html = `
-<!DOCTYPE html>
+export async function onRequestPost() {
+  return new Response(JSON.stringify({ ok: false, error: "password_login_removed" }), {
+    status: 410,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function page(isInvite) {
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KomoHaven Admin - Login</title>
+  <meta name="robots" content="noindex, nofollow">
+  <title>KomoHaven Admin</title>
   <link rel="stylesheet" href="/admin.css">
 </head>
 <body>
   <div class="login-wrapper">
     <div class="login-container">
       <h1>🏠 KomoHaven Admin</h1>
-      <p class="subtitle">Manage availability & bookings</p>
-      
-      <form id="loginForm">
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input 
-            type="password" 
-            id="password" 
-            name="password" 
-            placeholder="Enter admin password"
-            autocomplete="off"
-            required
-          >
-        </div>
-        
-        <button type="submit" class="btn-primary">Login</button>
-        
-        <div class="error" id="error"></div>
-        <div class="loading" id="loading">Authenticating...</div>
-      </form>
+      ${
+        isInvite
+          ? `<p class="subtitle">Set up Face ID / passkey for this device<br>Ρύθμιση Face ID / κλειδιού πρόσβασης σε αυτή τη συσκευή</p>
+      <div class="form-group">
+        <label for="device">Device name / Όνομα συσκευής</label>
+        <input id="device" maxlength="40" placeholder="e.g. iPhone" autocomplete="off">
+      </div>
+      <button id="go" class="btn-primary">Set up passkey / Ρύθμιση</button>`
+          : `<p class="subtitle">Manage availability & bookings<br>Διαχείριση διαθεσιμότητας</p>
+      <button id="go" class="btn-primary">Sign in with passkey / Είσοδος</button>`
+      }
+      <div class="error" id="error"></div>
+      <div class="loading" id="loading">…</div>
     </div>
   </div>
-
-  <script>
-    const form = document.getElementById('loginForm');
-    const errorDiv = document.getElementById('error');
-    const loadingDiv = document.getElementById('loading');
-    const passwordInput = document.getElementById('password');
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      errorDiv.classList.remove('show');
-      loadingDiv.classList.remove('show');
-
-      const password = passwordInput.value;
-      
-      if (!password) {
-        showError('Password is required');
-        return;
-      }
-
-      loadingDiv.classList.add('show');
-
+  <script type="module">
+    import { startRegistration, startAuthentication, browserSupportsWebAuthn } from "/js/webauthn-browser.js";
+    const isInvite = ${isInvite ? "true" : "false"};
+    const btn = document.getElementById("go");
+    const errorDiv = document.getElementById("error");
+    const loadingDiv = document.getElementById("loading");
+    const MSG = {
+      invalid_or_expired_invite: "This invite link is used or expired. Ask for a new one. / Ο σύνδεσμος έληξε.",
+      unknown_passkey: "This passkey is not registered here. / Άγνωστο κλειδί.",
+      rate_limited: "Too many attempts. Wait 15 minutes. / Πολλές προσπάθειες.",
+      challenge_expired: "Took too long. Try again. / Δοκιμάστε ξανά.",
+    };
+    function showError(m) { errorDiv.textContent = m; errorDiv.classList.add("show"); }
+    async function post(path, body) {
+      const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}), credentials: "same-origin" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(MSG[d.error] || d.error || "Request failed");
+      return d;
+    }
+    if (!browserSupportsWebAuthn()) { btn.disabled = true; showError("This browser does not support passkeys."); }
+    btn.addEventListener("click", async () => {
+      errorDiv.classList.remove("show"); loadingDiv.classList.add("show"); btn.disabled = true;
       try {
-        const response = await fetch('/admin', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password })
-        });
-
-        const data = await response.json();
-
-        if (response.ok && data.ok) {
-          localStorage.setItem('admin_session', data.token);
-          localStorage.setItem('admin_expires', data.expires);
-          window.location.href = '/admin/dashboard';
+        if (isInvite) {
+          const invite = new URLSearchParams(location.search).get("invite");
+          const { options } = await post("/api/auth/register-options", { invite });
+          const response = await startRegistration({ optionsJSON: options });
+          const device = document.getElementById("device").value.trim();
+          await post("/api/auth/register-verify", { response, device });
         } else {
-          showError(data.error || 'Authentication failed');
+          const { options } = await post("/api/auth/login-options");
+          const response = await startAuthentication({ optionsJSON: options });
+          await post("/api/auth/login-verify", { response });
         }
-      } catch (err) {
-        showError('Network error: ' + err.message);
+        location.replace("/admin/dashboard");
+      } catch (e) {
+        showError(e?.name === "NotAllowedError" ? "Cancelled. / Ακυρώθηκε." : (e?.message || String(e)));
       } finally {
-        loadingDiv.classList.remove('show');
+        loadingDiv.classList.remove("show"); btn.disabled = false;
       }
     });
-
-    function showError(message) {
-      errorDiv.textContent = message;
-      errorDiv.classList.add('show');
-    }
-
-    passwordInput.focus();
   </script>
 </body>
-</html>
-  `;
-
-  return new Response(html, {
-    headers: { 'Content-Type': 'text/html; charset=utf-8' }
-  });
-}
-
-async function handleLogin(request, env) {
-  try {
-    const body = await request.json();
-    const { password } = body;
-
-    if (!password) {
-      return jsonResponse({ ok: false, error: 'Password required' }, 400);
-    }
-
-    const adminPassword = env.ADMIN_PASSWORD;
-    if (!adminPassword) {
-      console.error('ADMIN_PASSWORD not set in environment');
-      return jsonResponse({ ok: false, error: 'Server configuration error' }, 500);
-    }
-
-    if (password !== adminPassword) {
-      return jsonResponse({ ok: false, error: 'Invalid password' }, 401);
-    }
-
-    const expires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-    const token = btoa(`${Date.now()}:${adminPassword}`);
-
-    return jsonResponse({
-      ok: true,
-      token,
-      expires,
-      message: 'Login successful'
-    });
-  } catch (err) {
-    console.error('Login error:', err);
-    return jsonResponse({ ok: false, error: 'Invalid request' }, 400);
-  }
-}
-
-function jsonResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' }
-  });
+</html>`;
 }

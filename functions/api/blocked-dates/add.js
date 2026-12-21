@@ -2,7 +2,9 @@
 // Add a blocked date range to a property
 // Body: { slug, start, end, token }
 
-export async function onRequest({ request, env }) {
+import { notifyTelegram } from "../../_lib/auth.js";
+
+export async function onRequest({ request, env, data }) {
   if (request.method !== "POST") {
     return jsonResponse({ ok: false, error: "method" }, 405);
   }
@@ -20,13 +22,9 @@ export async function onRequest({ request, env }) {
     return jsonResponse({ ok: false, error: "invalid_json" }, 400);
   }
 
-  const { slug, start, end, token } = body;
+  const { slug, start, end } = body;
 
-  // Validate auth token (optional for backward compatibility with admin dashboard)
-  // If token is provided, it must match the secret. If not provided, that's OK for admin use.
-  if (token && token !== env.KOMOHAVEN_AUTH_TOKEN) {
-    return jsonResponse({ ok: false, error: "unauthorized" }, 401);
-  }
+  // Auth is enforced by ./_middleware.js (passkey session or bot bearer token).
 
   // Validate slug
   const normalized = normalizeSlug(slug);
@@ -56,6 +54,7 @@ export async function onRequest({ request, env }) {
 
     // Write back to KV
     await kv.put(key, JSON.stringify(current));
+    await notifyTelegram(env, `📅 KomoHaven: ${data?.user || "unknown"} blocked ${normalized} ${start} to ${end}.`);
 
     return jsonResponse({
       ok: true,

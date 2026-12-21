@@ -263,7 +263,20 @@ function getDashboard() {
   <div class="navbar">
     <h1>🏠 KomoHaven Admin</h1>
     <div class="navbar-actions">
+      <button class="btn-secondary" onclick="toggleDevices()">Devices / Συσκευές</button>
       <button class="btn-danger" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="container" id="devicesPanel" style="display:none">
+    <div class="card">
+      <h2>Passkeys / Κλειδιά πρόσβασης</h2>
+      <ul id="deviceList" style="list-style:none;padding:0"></ul>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px">
+        <input id="inviteName" maxlength="40" placeholder="Name (e.g. Mum)" style="padding:8px;flex:1;min-width:140px">
+        <button class="btn-primary" onclick="createInvite()">Create invite link</button>
+      </div>
+      <p id="inviteOut" style="word-break:break-all;margin-top:10px"></p>
     </div>
   </div>
 
@@ -715,31 +728,53 @@ function getDashboard() {
       return Math.ceil((end - start) / (24 * 60 * 60 * 1000));
     }
 
-    function logout() {
-      if (confirm('Are you sure you want to logout?')) {
-        localStorage.removeItem('admin_session');
-        localStorage.removeItem('admin_expires');
-        window.location.href = '/admin';
-      }
+    // Auth is enforced on the server (functions/admin/_middleware.js). A 401 from any API
+    // call means the session ended, so go back to sign-in.
+    const _fetch = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+      const res = await _fetch(...args);
+      if (res.status === 401) window.location.href = '/admin';
+      return res;
+    };
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/admin';
     }
 
-    function checkAuth() {
-      const token = localStorage.getItem('admin_session');
-      const expires = localStorage.getItem('admin_expires');
-
-      if (!token || !expires) {
-        window.location.href = '/admin';
-        return;
-      }
-
-      if (new Date(expires) < new Date()) {
-        localStorage.removeItem('admin_session');
-        localStorage.removeItem('admin_expires');
-        window.location.href = '/admin';
-      }
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    checkAuth();
+    async function loadDevices() {
+      const res = await fetch('/api/auth/devices');
+      const data = await res.json();
+      const list = document.getElementById('deviceList');
+      list.innerHTML = (data.devices || []).map((d) =>
+        \`<li style="padding:6px 0;border-bottom:1px solid #eee">\${esc(d.user)}: \${esc(d.device)}\${d.id === data.current ? ' (this device)' : ''}
+          <small style="color:#888"> added \${esc((d.createdAt || '').slice(0, 10))}</small>
+          \${d.id === data.current ? '' : \`<button class="btn-danger" style="float:right;padding:2px 8px" data-revoke="\${esc(d.id)}">Remove</button>\`}</li>\`
+      ).join('');
+      list.querySelectorAll('[data-revoke]').forEach((b) => b.addEventListener('click', async () => {
+        b.disabled = true;
+        await fetch('/api/auth/devices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revoke: b.dataset.revoke }) });
+        loadDevices();
+      }));
+    }
+
+    function toggleDevices() {
+      const p = document.getElementById('devicesPanel');
+      p.style.display = p.style.display === 'none' ? 'block' : 'none';
+      if (p.style.display === 'block') loadDevices();
+    }
+
+    async function createInvite() {
+      const user = document.getElementById('inviteName').value.trim();
+      const res = await fetch('/api/auth/invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user }) });
+      const data = await res.json();
+      const out = document.getElementById('inviteOut');
+      out.textContent = data.ok ? \`Open within \${data.expiresInMin} min on the new device (works once): \${data.link}\` : 'Failed: ' + (data.error || res.status);
+    }
     
     // Set initial radio button state from localStorage
     const radioButton = document.querySelector(\`input[name="calendar-months"][value="\${calendarMonths}"]\`);
