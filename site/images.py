@@ -3,9 +3,6 @@ from PIL import Image, ImageOps, ImageEnhance
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent
 H = Path.home()
-CANON = H / "local/media/photos/canon/EOS 800D2022_04_24"
-A = H / "local/a/bureaucratic files/vyronos/after"
-B = H / "local/media/photos/blue dream 21:4:2025"
 OUT = R / "public/img"
 names = {l.split(" ", 1)[0]: l.split(" ", 1)[1].strip() for l in open(H / "dev/komohaven-review/v3/contact/map.txt")}
 P = R / "_archive/site-v2/properties"
