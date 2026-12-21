@@ -58,16 +58,12 @@ export function quote(rawSlug, startISO, endISO, now = new Date()) {
   };
 }
 
+// Throws on corrupt data, so callers fail closed instead of selling taken nights.
 function parseRanges(raw) {
   if (!raw) return [];
-  try {
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr)
-      ? arr.filter((r) => r && isISODate(r.start) && isISODate(r.end))
-      : [];
-  } catch (_e) {
-    return [];
-  }
+  const arr = JSON.parse(raw);
+  if (!Array.isArray(arr)) throw new Error("ranges are not a list");
+  return arr.filter((r) => r && isISODate(r.start) && isISODate(r.end) && r.start < r.end);
 }
 
 // Half-open ranges [start, end): checkout day is free.

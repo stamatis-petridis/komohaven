@@ -143,6 +143,6 @@ if (PREVIEW) {
   put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map(([s, l]) => `<url><loc>${SITE}${pathOf(l, s)}</loc>${LANGS.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${SITE}${pathOf(x, s)}"/>`).join("")}</url>`).join("\n")}\n</urlset>\n`);
   put("_redirects", ["/index-gr /el/ 301", "/index-gr.html /el/ 301", "/index-tr /tr/ 301", "/index-tr.html /tr/ 301", "/index-bg /bg/ 301", "/index-bg.html /bg/ 301", "/properties/blue-dream/* /blue-dream/ 301", "/properties/studio-9/* /studio-9/ 301", "/payments/pay /#top 302"].join("\n") + "\n");
   put("_headers", `/*\n  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Strict-Transport-Security: max-age=31536000\n/img/*\n  Cache-Control: public, max-age=604800\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
-  cpSync(join(here, "../admin.css"), join(OUT, "admin.css"));
+  for (const f of ["admin.css", "admin-app.js", "admin-login.js"]) cpSync(join(here, f), join(OUT, f));
 }
 console.log("built", OUT);

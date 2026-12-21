@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   const { credential } = verification.registrationInfo;
-  const device = String(body.device || "").replace(/[^\w .()'-]/g, "").slice(0, 40) || "device";
+  const device = String(body.device || "").replace(/[^\p{L}\p{N}_ .()'-]/gu, "").slice(0, 40) || "device";
   await saveCredential(env, credential.id, {
     user: chal.user,
     userID: chal.userID,
