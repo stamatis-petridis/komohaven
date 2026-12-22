@@ -21,8 +21,7 @@ export const FLATS = {
     map: "https://maps.app.goo.gl/UnqJnzg1pjv87f8z8",
     scores: { booking: ["7.7", 7], airbnb: ["4.59", 22] },
     links: { booking: "https://www.booking.com/hotel/gr/studio-9-komotini.html", airbnb: "https://www.airbnb.com/rooms/1084644018640083018" },
-    photos: ["kitchen", "room", "bath"],
-    newBedPhotoPending: true, // set to false and add "bed" to photos once mum sends it
+    photos: ["bed", "kitchen", "room", "bath"],
     inside: ["dblnew", "kitchenS9", "washer", "bathtub", "wifi", "tv", "ac", "table", "parking"],
     rules: ["checkin", "checkout", "min", "nosmoke", "nopets", "noparty", "nokids"],
   },

@@ -31,9 +31,9 @@ const wall = (cls = "") => `<svg class="wall ${cls}" viewBox="0 0 1000 700" pres
 
 const img = (l, slug, p, u, { sizes = "100vw", lazy = true } = {}) => {
   const big = !(slug === "studio-9" && p === "room");
-  const wh = { bath: slug === "blue-dream" ? [800, 1200] : [1280, 577], kitchen: [1280, 577], room: [570, 577] }[p] || [1600, 1067];
+  const wh = { bath: slug === "blue-dream" ? [800, 1200] : [1280, 577], bed: slug === "studio-9" ? [960, 1280] : [1600, 1067], kitchen: [1280, 577], room: [570, 577] }[p] || [1600, 1067];
   const f = (w) => u(`/img/${slug}-${p}-${w}.webp`);
-  return `<img src="${f(800)}"${big ? ` srcset="${f(800)} 800w, ${f(1600)} 1600w" sizes="${sizes}"` : ""} width="${wh[0]}" height="${wh[1]}" alt="${esc(FLATS[slug].name + ": " + T[l].photo[p])}"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'}>`;
+  return `<img src="${f(800)}"${big ? ` srcset="${f(800)} 800w, ${f(1600)} 1600w" sizes="${sizes}"` : ""} width="${wh[0]}" height="${wh[1]}" alt="${esc(FLATS[slug].name + ": " + T[l].photo[slug === "studio-9" && p === "bed" ? "bedS9" : p])}"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'}>`;
 };
 
 function shell(l, page, { title, desc, body, slug, ld, langs = LANGS }) {
@@ -84,7 +84,7 @@ function home(l) {
 <div class="say"><h1>${t.h1}</h1><p>${t.lead}</p></div>
 <div class="pic">${img(l, "blue-dream", "living", u, { sizes: "(min-width:900px) 58vw, 100vw", lazy: false })}</div></section>
 ${Object.entries(FLATS).map(([s, f]) => `<section class="flat ${s}"><div class="in">
-<a class="shot" href="${u(pathOf(l, s))}" tabindex="-1" aria-hidden="true">${img(l, s, s === "blue-dream" ? "bed" : "kitchen", u, { sizes: "(min-width:900px) 55vw, 100vw" })}</a>
+<a class="shot" href="${u(pathOf(l, s))}" tabindex="-1" aria-hidden="true">${img(l, s, "bed", u, { sizes: "(min-width:900px) 55vw, 100vw" })}</a>
 <div class="txt"><h2>${f.name}</h2><p class="price"><b>${eur(f.rate, l)}</b> ${t.night}</p><p>${s === "blue-dream" ? t.bdLine : t.s9Line}</p>
 <p class="meta"><span>${f.m2} m²</span><span>${t.sleeps}</span><span>${fill(t.minN, { n: f.min })}</span></p>
 <p class="free" data-free ${calData(s, l, u)}>${t.loading}</p>
@@ -113,7 +113,7 @@ function flat(l, s) {
 <section><h2>${t.scoresTitle}</h2><div class="scores">${[["booking", 10], ["airbnb", 5]].map(([k, m]) => `<p><b>${l === "en" ? f.scores[k][0] : f.scores[k][0].replace(".", ",")}</b> <span>${fill(t.outOf, { n: m })} ${k === "booking" ? t.onBooking : t.onAirbnb}<br>${fill(t.reviews, { n: f.scores[k][1] })}. <a href="${f.links[k]}" rel="noopener">${t.read}</a></span></p>`).join("")}</div><p class="small">${fill(t.scoreDate, { d: day(CHECKED, l) }).replace("..", ".")}</p></section>
 <section><h2>${t.where}</h2><p>${l === "el" ? f.street.el : f.street.en}, ${l === "el" ? "Κομοτηνή 691 00" : "Komotini 691 00"}. <a href="${f.map}" rel="noopener">${t.mapLink}</a></p>${distances(t, s)}<p class="small">${t.distNote}</p></section>
 <section><h2>${t.rules}</h2><ul>${f.rules.map((k) => `<li>${fill(t[k], v)}</li>`).join("")}</ul><p class="small">${t.ama}: ${f.ama}</p></section></div></div>
-<section class="flat ${o}"><div class="in"><a class="shot" href="${u(pathOf(l, o))}" tabindex="-1" aria-hidden="true">${img(l, o, o === "blue-dream" ? "living" : "kitchen", u, { sizes: "(min-width:900px) 55vw, 100vw" })}</a><div class="txt"><p>${t.other}</p><h2>${FLATS[o].name}</h2><p class="price"><b>${eur(FLATS[o].rate, l)}</b> ${t.night}</p><p>${bd ? t.s9Line : t.bdLine}</p><a class="btn" href="${u(pathOf(l, o))}">${fill(t.see, { f: FLATS[o].name })}</a></div></div></section>
+<section class="flat ${o}"><div class="in"><a class="shot" href="${u(pathOf(l, o))}" tabindex="-1" aria-hidden="true">${img(l, o, o === "blue-dream" ? "living" : "bed", u, { sizes: "(min-width:900px) 55vw, 100vw" })}</a><div class="txt"><p>${t.other}</p><h2>${FLATS[o].name}</h2><p class="price"><b>${eur(FLATS[o].rate, l)}</b> ${t.night}</p><p>${bd ? t.s9Line : t.bdLine}</p><a class="btn" href="${u(pathOf(l, o))}">${fill(t.see, { f: FLATS[o].name })}</a></div></div></section>
 <div class="dock"><p><b>${eur(f.rate, l)}</b> ${t.night}</p><a class="btn" href="#dates">${t.datesTitle}</a></div>` });
 }
 const legal = (l, k) => shell(l, k, { langs: ["en", "el"], title: `${LEGAL[k][l][0]}: Komo haven`, desc: LEGAL[k][l][1][0], body: (u, t) => `<section class="plain in"><h1>${LEGAL[k][l][0]}</h1>${LEGAL[k][l][1].map((p) => `<p>${p}</p>`).join("")}<p>${contact(t)}</p></section>` });

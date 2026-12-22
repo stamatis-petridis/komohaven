@@ -31,7 +31,7 @@ const en = {
   scoresTitle: "What guests scored it", onBooking: "on Booking.com", onAirbnb: "on Airbnb", reviews: "{n} reviews", read: "Read them", outOf: "out of {n}", scoreDate: "Scores read on {d}.",
   bedSoon: "The double bed is new. Its photo is coming.", other: "Also ours", ama: "Property registration number (AMA)", terms: "Terms", privacy: "Privacy",
   waMsg: "Hello! I'd like to book {f} from {a} to {b} ({n} nights, €{t}). Is it free?", waHello: "Hello! I have a question about your flats in Komotini.",
-  photo: { living: "Living room with a petrol sofa and a beach picture", bed: "Bedroom with a double bed and two lamps", kitchen: "Kitchen", wall: "Hand-painted wall with the TV", bath: "Bathroom with a bathtub", room: "Wardrobe and window light in the studio" },
+  photo: { living: "Living room with a petrol sofa and a beach picture", bed: "Bedroom with a double bed and two lamps", bedS9: "New double bed with a white metal frame and folded towels", kitchen: "Kitchen", wall: "Hand-painted wall with the TV", bath: "Bathroom with a bathtub", room: "Wardrobe and window light in the studio" },
   nf: "This page doesn't exist.", nfBack: "Go to the two flats", paidT: "Payment sent", paidB: "Thank you. We'll message you to confirm your stay. If you don't hear from us today, call or message us.", cancT: "Payment not completed", cancB: "You weren't charged. Pick your dates again or message us.",
 };
 const el = {
@@ -63,7 +63,7 @@ const el = {
   scoresTitle: "Πώς το βαθμολόγησαν", onBooking: "στο Booking.com", onAirbnb: "στο Airbnb", reviews: "{n} κριτικές", read: "Διαβάστε τις", outOf: "στα {n}", scoreDate: "Οι βαθμολογίες είναι από {d}.",
   bedSoon: "Το διπλό κρεβάτι είναι καινούργιο. Η φωτογραφία του έρχεται.", other: "Επίσης δικό μας", ama: "Αριθμός Μητρώου Ακινήτου (ΑΜΑ)", terms: "Όροι", privacy: "Απόρρητο",
   waMsg: "Γεια σας! Θα ήθελα να κλείσω το {f} από {a} έως {b} ({n} νύχτες, {t} €). Είναι ελεύθερο;", waHello: "Γεια σας! Έχω μια ερώτηση για τα διαμερίσματά σας στην Κομοτηνή.",
-  photo: { living: "Σαλόνι με πετρόλ καναπέ και πίνακα με παραλία", bed: "Υπνοδωμάτιο με διπλό κρεβάτι και δύο φωτιστικά", kitchen: "Κουζίνα", wall: "Ο ζωγραφισμένος τοίχος με την τηλεόραση", bath: "Μπάνιο με μπανιέρα", room: "Ντουλάπα και φως από το παράθυρο στο στούντιο" },
+  photo: { living: "Σαλόνι με πετρόλ καναπέ και πίνακα με παραλία", bed: "Υπνοδωμάτιο με διπλό κρεβάτι και δύο φωτιστικά", bedS9: "Καινούργιο διπλό κρεβάτι με λευκό μεταλλικό πλαίσιο και διπλωμένες πετσέτες", kitchen: "Κουζίνα", wall: "Ο ζωγραφισμένος τοίχος με την τηλεόραση", bath: "Μπάνιο με μπανιέρα", room: "Ντουλάπα και φως από το παράθυρο στο στούντιο" },
   nf: "Αυτή η σελίδα δεν υπάρχει.", nfBack: "Δείτε τα δύο διαμερίσματα", paidT: "Η πληρωμή στάλθηκε", paidB: "Ευχαριστούμε. Θα σας στείλουμε μήνυμα για επιβεβαίωση. Αν δεν έχετε νέα μας σήμερα, καλέστε ή γράψτε μας.", cancT: "Η πληρωμή δεν ολοκληρώθηκε", cancB: "Δεν χρεωθήκατε. Διαλέξτε ξανά ημερομηνίες ή στείλτε μας μήνυμα.",
 };
 const tr = {
@@ -95,7 +95,7 @@ const tr = {
   scoresTitle: "Misafirlerin puanı", onBooking: "Booking.com'da", onAirbnb: "Airbnb'de", reviews: "{n} yorum", read: "Yorumları okuyun", outOf: "/ {n}", scoreDate: "Puanlar {d} tarihinde alındı.",
   bedSoon: "Çift kişilik yatak yeni. Fotoğrafı yakında.", other: "Bu da bizim", ama: "Mülk kayıt numarası (AMA)", terms: "Koşullar", privacy: "Gizlilik",
   waMsg: "Merhaba! {f} için {a} - {b} arası ({n} gece, {t} €) rezervasyon yapmak istiyorum. Boş mu?", waHello: "Merhaba! Gümülcine'deki daireleriniz hakkında bir sorum var.",
-  photo: { living: "Petrol mavisi kanepeli oturma odası", bed: "Çift kişilik yataklı yatak odası", kitchen: "Mutfak", wall: "Elle boyanmış duvar ve televizyon", bath: "Küvetli banyo", room: "Stüdyoda dolap ve pencere ışığı" },
+  photo: { living: "Petrol mavisi kanepeli oturma odası", bed: "Çift kişilik yataklı yatak odası", bedS9: "Beyaz metal çerçeveli yeni çift kişilik yatak ve katlanmış havlular", kitchen: "Mutfak", wall: "Elle boyanmış duvar ve televizyon", bath: "Küvetli banyo", room: "Stüdyoda dolap ve pencere ışığı" },
   nf: "Böyle bir sayfa yok.", nfBack: "İki daireye bakın", paidT: "Ödeme gönderildi", paidB: "Teşekkürler. Konaklamanızı onaylamak için size yazacağız. Bugün haber alamazsanız bizi arayın veya yazın.", cancT: "Ödeme tamamlanmadı", cancB: "Sizden ücret alınmadı. Tarihleri yeniden seçin veya bize yazın.",
 };
 const bg = {
@@ -127,7 +127,7 @@ const bg = {
   scoresTitle: "Как го оцениха гостите", onBooking: "в Booking.com", onAirbnb: "в Airbnb", reviews: "{n} отзива", read: "Прочетете ги", outOf: "от {n}", scoreDate: "Оценките са от {d}.",
   bedSoon: "Двойното легло е ново. Снимката му идва скоро.", other: "И този е наш", ama: "Регистрационен номер на имота (AMA)", terms: "Условия", privacy: "Поверителност",
   waMsg: "Здравейте! Искам да резервирам {f} от {a} до {b} ({n} нощувки, {t} €). Свободен ли е?", waHello: "Здравейте! Имам въпрос за апартаментите ви в Комотини.",
-  photo: { living: "Хол с петролен диван и картина с плаж", bed: "Спалня с двойно легло и две лампи", kitchen: "Кухня", wall: "Ръчно боядисаната стена с телевизора", bath: "Баня с вана", room: "Гардероб и светлина от прозореца в студиото" },
+  photo: { living: "Хол с петролен диван и картина с плаж", bed: "Спалня с двойно легло и две лампи", bedS9: "Ново двойно легло с бяла метална рамка и сгънати кърпи", kitchen: "Кухня", wall: "Ръчно боядисаната стена с телевизора", bath: "Баня с вана", room: "Гардероб и светлина от прозореца в студиото" },
   nf: "Тази страница не съществува.", nfBack: "Вижте двата апартамента", paidT: "Плащането е изпратено", paidB: "Благодарим. Ще ви пишем, за да потвърдим престоя. Ако не се обадим днес, обадете се или ни пишете.", cancT: "Плащането не е завършено", cancB: "Не сте таксувани. Изберете отново дати или ни пишете.",
 };
 export const T = { en, el, tr, bg };

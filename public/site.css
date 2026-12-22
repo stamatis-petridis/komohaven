@@ -40,7 +40,7 @@ a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
 @media(min-width:900px){.hero{grid-template-columns:minmax(0,42fr) minmax(0,58fr);min-height:min(680px,82vh)}.hero .wall{inset:0 0 0 34%;width:66%;height:100%}.pic{padding:64px 0 0;display:flex}.pic img{height:100%;aspect-ratio:auto}.say{padding-block:64px;padding-inline-start:max(clamp(18px,4vw,48px),calc((100vw - 1240px)/2 + 48px))}}
 .flat{padding-block:clamp(44px,7vw,96px)}
 .flat .in{display:grid;gap:26px clamp(28px,5vw,72px)}
-.shot img{aspect-ratio:3/2;object-fit:cover}
+.shot img{aspect-ratio:3/2;object-fit:cover}.studio-9 .shot img{object-position:50% 58%}
 .txt{display:grid;gap:14px;align-content:center;justify-items:start}
 .price{font-size:1.05rem}.price b,.dock b{margin-inline-end:.18em}.price b{font-size:clamp(2.2rem,1.8rem + 1.6vw,3.2rem);font-weight:760;line-height:1;letter-spacing:-.02em;font-variation-settings:"FLAR" 100}
 .meta{display:flex;flex-wrap:wrap;gap:4px 20px}

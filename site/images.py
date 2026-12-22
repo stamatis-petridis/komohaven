@@ -13,6 +13,7 @@ SRC = {
     "blue-dream-kitchen": (P / "blue-dream/assets/3.jpeg", None, 1.08),
     "blue-dream-wall": (names["14"], None, 1.04),
     "blue-dream-bath": (P / "blue-dream/assets/4.jpeg", None, 1.15),
+    "studio-9-bed": (R / "site/photos/studio-9/2026-12-22_studio-9_new-bed_3.jpg", None, 1.05),
     "studio-9-room": (P / "studio-9/assets/1.jpeg", (0.555, 0, 1, 1), 1.08),
     "studio-9-kitchen": (P / "studio-9/assets/3.jpeg", None, 1.32),
     "studio-9-bath": (P / "studio-9/assets/4.jpeg", None, 1.05),
