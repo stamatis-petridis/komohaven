@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync, cpSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FLATS, PLACES, CONTACT, SITE, CHECKED } from "./data.mjs";
+import { FLATS, PLACES, NEAR, CONTACT, SITE, CHECKED } from "./data.mjs";
 import { T, LANGS, LANG_NAME, LANG_SHORT, LEGAL } from "./strings.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -49,7 +49,7 @@ ${PREVIEW ? `<meta name="claude:search" content="Preview of the redesigned Komo 
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${SITE}${from}">
 ${alt}<link rel="alternate" hreflang="x-default" href="${SITE}${pathOf("en", page)}">
-<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${from}"><meta property="og:image" content="${SITE}/img/share.jpg">
+<meta property="og:site_name" content="Komo haven"><meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${from}"><meta property="og:image" content="${SITE}/img/share.jpg">
 <meta name="theme-color" content="#a9d6d8">
 <link rel="icon" href="${u("/icon.svg")}" type="image/svg+xml">
 <link rel="stylesheet" href="${u("/site.css")}">
@@ -70,26 +70,31 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ""}
 }
 const contact = (t) => `<span class="contact"><a href="https://wa.me/${CONTACT.wa}?text=${encodeURIComponent(t.waHello)}">${t.wa}</a><a href="viber://chat?number=%2B${CONTACT.wa}">${t.viber}</a><a href="tel:${CONTACT.phone}">${CONTACT.phoneNice}</a><a href="mailto:${CONTACT.email}">${CONTACT.email}</a></span>`;
 
-const distances = (t, only) => `<div class="dist${only ? " one" : ""}">${PLACES.map(([k, a, b]) => `<div class="place"><h3>${t[k]}</h3>${[["blue-dream", a], ["studio-9", b]].filter(([s]) => !only || s === only).map(([s, m]) => `<p class="bar ${s}">${only ? "" : `<span class="nm">${FLATS[s].name}</span>`}<i style="--w:${Math.max(3, (m / 1500) * 100)}%"></i><b>${m >= 1000 ? (m / 1000).toFixed(1).replace(".", t === T.en ? "." : ",") + " km" : m + " m"}</b></p>`).join("")}</div>`).join("")}</div>`;
+const distances = (t, only, keys) => `<div class="dist${only ? " one" : ""}">${PLACES.filter(([k]) => !keys || keys.includes(k)).map(([k, a, b]) => `<div class="place"><h3>${t[k]}</h3>${[["blue-dream", a], ["studio-9", b]].filter(([s]) => !only || s === only).map(([s, m]) => `<p class="bar ${s}">${only ? "" : `<span class="nm">${FLATS[s].name}</span>`}<i style="--w:${Math.max(3, (m / 1500) * 100)}%"></i><b>${m >= 1000 ? (m / 1000).toFixed(1).replace(".", t === T.en ? "." : ",") + " km" : m + " m"}</b></p>`).join("")}</div>`).join("")}</div>`;
 
-const flatLd = (s, l) => { const f = FLATS[s]; return { "@type": "VacationRental", "@id": `${SITE}/${s}/#flat`, identifier: f.ama, name: `${f.name}, Komotini`, url: SITE + pathOf(l, s), image: f.photos.map((p) => `${SITE}/img/${s}-${p}-800.webp`), telephone: CONTACT.phone, address: { "@type": "PostalAddress", streetAddress: f.street.en, postalCode: "69100", addressLocality: "Komotini", addressCountry: "GR" }, latitude: f.geo[0], longitude: f.geo[1], checkinTime: "15:00", checkoutTime: "11:00", containsPlace: { "@type": "Accommodation", occupancy: { "@type": "QuantitativeValue", maxValue: 2 }, floorSize: { "@type": "QuantitativeValue", value: f.m2, unitCode: "MTK" } } }; };
+const flatLd = (s, l) => { const f = FLATS[s]; return { "@type": "VacationRental", "@id": `${SITE}/${s}/#flat`, identifier: f.ama, name: `${f.name}, Komotini`, description: T[l][s === "blue-dream" ? "bdD" : "s9D"], url: SITE + pathOf(l, s), sameAs: Object.values(f.links), image: f.photos.map((p) => `${SITE}/img/${s}-${p}-800.webp`), telephone: CONTACT.phone, address: { "@type": "PostalAddress", streetAddress: f.street.en, postalCode: "69100", addressLocality: "Komotini", addressCountry: "GR" }, latitude: f.geo[0], longitude: f.geo[1], checkinTime: "15:00", checkoutTime: "11:00", containsPlace: { "@type": "Accommodation", occupancy: { "@type": "QuantitativeValue", maxValue: 2 }, floorSize: { "@type": "QuantitativeValue", value: f.m2, unitCode: "MTK" } } }; };
 
 const calData = (s, l, u) => `data-slug="${s}" data-api="${PREVIEW ? u(`/snapshot/${s}.json`) : `/api/availability?slug=${s}`}" data-rate="${FLATS[s].rate}" data-min="${FLATS[s].min}"`;
 
-function home(l) {
-  const t = T[l];
-  return shell(l, "", { title: t.title, desc: t.desc, ld: { "@context": "https://schema.org", "@graph": Object.keys(FLATS).map((s) => flatLd(s, l)) },
-    body: (u) => `
-<section class="hero">${wall()}
-<div class="say"><h1>${t.h1}</h1><p>${t.lead}</p></div>
-<div class="pic">${img(l, "blue-dream", "living", u, { sizes: "(min-width:900px) 58vw, 100vw", lazy: false })}</div></section>
-${Object.entries(FLATS).map(([s, f]) => `<section class="flat ${s}"><div class="in">
+// Google reads the site's name from this, on the root page only. Without it the results say "Cloudflare".
+const siteLd = { "@type": "WebSite", "@id": `${SITE}/#site`, name: "Komo haven", alternateName: ["KomoHaven", "Komo haven Komotini"], url: `${SITE}/` };
+const nearLink = (l, u) => `<p><a href="${u(pathOf(l, NEAR))}">${T[l].nearLink}</a></p>`;
+const card = (l, s, u) => { const t = T[l], f = FLATS[s]; return `<section class="flat ${s}"><div class="in">
 <a class="shot" href="${u(pathOf(l, s))}" tabindex="-1" aria-hidden="true">${img(l, s, "bed", u, { sizes: "(min-width:900px) 55vw, 100vw" })}</a>
 <div class="txt"><h2>${f.name}</h2><p class="price"><b>${eur(f.rate, l)}</b> ${t.night}</p><p>${s === "blue-dream" ? t.bdLine : t.s9Line}</p>
 <p class="meta"><span>${f.m2} m²</span><span>${t.sleeps}</span><span>${fill(t.minN, { n: f.min })}</span></p>
 <p class="free" data-free ${calData(s, l, u)}>${t.loading}</p>
-<a class="btn" href="${u(pathOf(l, s))}">${fill(t.see, { f: f.name })}</a></div></div></section>`).join("")}
-<section class="where"><div class="in"><h2>${t.distTitle}</h2>${distances(t)}<p class="small">${t.distNote}</p></div></section>
+<a class="btn" href="${u(pathOf(l, s))}">${fill(t.see, { f: f.name })}</a></div></div></section>`; };
+
+function home(l) {
+  const t = T[l];
+  return shell(l, "", { title: t.title, desc: t.desc, ld: { "@context": "https://schema.org", "@graph": [...(l === "en" ? [siteLd] : []), ...Object.keys(FLATS).map((s) => flatLd(s, l))] },
+    body: (u) => `
+<section class="hero">${wall()}
+<div class="say"><h1>${t.h1}</h1><p>${t.lead}</p></div>
+<div class="pic">${img(l, "blue-dream", "living", u, { sizes: "(min-width:900px) 58vw, 100vw", lazy: false })}</div></section>
+${Object.keys(FLATS).map((s) => card(l, s, u)).join("")}
+<section class="where"><div class="in"><h2>${t.distTitle}</h2>${distances(t)}<p class="small">${t.distNote}</p>${nearLink(l, u)}</div></section>
 <section class="how">${wall("dim")}<div class="in"><h2>${t.howTitle}</h2><ol>${[1, 2, 3].map((n) => `<li><h3>${t["how" + n]}</h3><p>${t[`how${n}b`]}</p></li>`).join("")}</ol></div></section>
 <section class="host"><div class="in"><h2>${t.hostTitle}</h2><p class="big">${t.host}</p><p>${contact(t)}</p></div></section>` });
 }
@@ -97,7 +102,7 @@ ${Object.entries(FLATS).map(([s, f]) => `<section class="flat ${s}"><div class="
 function flat(l, s) {
   const t = T[l], f = FLATS[s], o = Object.keys(FLATS).find((x) => x !== s), bd = s === "blue-dream";
   const v = { n: f.min };
-  return shell(l, s, { slug: s, title: `${f.name}, ${l === "el" ? "Κομοτηνή" : l === "tr" ? "Gümülcine" : l === "bg" ? "Комотини" : "Komotini"}: ${eur(f.rate, l)} ${t.night}`, desc: bd ? t.bdLine : t.s9Line, ld: { "@context": "https://schema.org", ...flatLd(s, l) },
+  return shell(l, s, { slug: s, title: fill(bd ? t.bdT : t.s9T, { p: eur(f.rate, l) }), desc: bd ? t.bdD : t.s9D, ld: { "@context": "https://schema.org", ...flatLd(s, l) },
     body: (u) => `
 <section class="head ${s}">${bd ? wall() : ""}<div class="in"><h1>${f.name}</h1><p>${bd ? t.bdLine : t.s9Line}</p></div></section>
 <div class="strip" tabindex="0" role="region" aria-label="${f.name}">${f.photos.map((p, n) => `<figure>${img(l, s, p, u, { sizes: "(min-width:900px) 50vw, 86vw", lazy: n > 1 })}</figure>`).join("")}${f.newBedPhotoPending ? `<p class="soon">${t.bedSoon}</p>` : ""}</div>
@@ -111,10 +116,19 @@ function flat(l, s) {
 <div class="info"><section><h2>${t.about}</h2><p class="big">${bd ? t.bdAbout : t.s9About}</p></section>
 <section><h2>${t.inside}</h2><ul class="two">${f.inside.map((k) => `<li>${t[k]}</li>`).join("")}</ul></section>
 <section><h2>${t.scoresTitle}</h2><div class="scores">${[["booking", 10], ["airbnb", 5]].map(([k, m]) => `<p><b>${l === "en" ? f.scores[k][0] : f.scores[k][0].replace(".", ",")}</b> <span>${fill(t.outOf, { n: m })} ${k === "booking" ? t.onBooking : t.onAirbnb}<br>${fill(t.reviews, { n: f.scores[k][1] })}. <a href="${f.links[k]}" rel="noopener">${t.read}</a></span></p>`).join("")}</div><p class="small">${fill(t.scoreDate, { d: day(CHECKED, l) }).replace("..", ".")}</p></section>
-<section><h2>${t.where}</h2><p>${l === "el" ? f.street.el : f.street.en}, ${l === "el" ? "Κομοτηνή 691 00" : "Komotini 691 00"}. <a href="${f.map}" rel="noopener">${t.mapLink}</a></p>${distances(t, s)}<p class="small">${t.distNote}</p></section>
+<section><h2>${t.where}</h2><p>${l === "el" ? f.street.el : f.street.en}, ${l === "el" ? "Κομοτηνή 691 00" : "Komotini 691 00"}. <a href="${f.map}" rel="noopener">${t.mapLink}</a></p>${distances(t, s)}<p class="small">${t.distNote}</p>${nearLink(l, u)}</section>
 <section><h2>${t.rules}</h2><ul>${f.rules.map((k) => `<li>${fill(t[k], v)}</li>`).join("")}</ul><p class="small">${t.ama}: ${f.ama}</p></section></div></div>
 <section class="flat ${o}"><div class="in"><a class="shot" href="${u(pathOf(l, o))}" tabindex="-1" aria-hidden="true">${img(l, o, o === "blue-dream" ? "living" : "bed", u, { sizes: "(min-width:900px) 55vw, 100vw" })}</a><div class="txt"><p>${t.other}</p><h2>${FLATS[o].name}</h2><p class="price"><b>${eur(FLATS[o].rate, l)}</b> ${t.night}</p><p>${bd ? t.s9Line : t.bdLine}</p><a class="btn" href="${u(pathOf(l, o))}">${fill(t.see, { f: FLATS[o].name })}</a></div></div></section>
 <div class="dock"><p><b>${eur(f.rate, l)}</b> ${t.night}</p><a class="btn" href="#dates">${t.datesTitle}</a></div>` });
+}
+function near(l) {
+  const t = T[l], p = { p: eur(Math.min(...Object.values(FLATS).map((f) => f.rate)), l) };
+  return shell(l, NEAR, { title: t.nearT, desc: fill(t.nearD, p), body: (u) => `
+<section class="head">${wall()}<div class="in"><h1>${t.nearH}</h1><p>${t.nearLead}</p></div></section>
+<div class="in near"><section><h2>${t.uniH}</h2>${distances(t, "", ["uni"])}<p>${t.uniP}</p><p>${t.uniP2}</p></section>
+<section><h2>${t.hosH}</h2>${distances(t, "", ["hospital"])}<p>${t.hosP}</p><p>${t.hosP2}</p></section></div>
+${Object.keys(FLATS).map((s) => card(l, s, u)).join("")}
+<section class="host"><div class="in"><h2>${t.hostTitle}</h2><p class="big">${t.host}</p><p>${contact(t)}</p></div></section>` });
 }
 const legal = (l, k) => shell(l, k, { langs: ["en", "el"], title: `${LEGAL[k][l][0]}: Komo haven`, desc: LEGAL[k][l][1][0], body: (u, t) => `<section class="plain in"><h1>${LEGAL[k][l][0]}</h1>${LEGAL[k][l][1].map((p) => `<p>${p}</p>`).join("")}<p>${contact(t)}</p></section>` });
 const note = (h, b, link = true) => shell("en", "", { title: `${h}: Komo haven`, desc: b, body: (u, t) => `<section class="plain in"><h1>${h}</h1><p>${b}</p>${link ? `<p><a class="btn" href="${u("/")}">${t.nfBack}</a></p>` : ""}<p>${contact(t)}</p></section>` }).replace(/<link rel="(canonical|alternate)"[^>]*>/g, "").replace("<title>", '<meta name="robots" content="noindex"><title>');
@@ -124,6 +138,7 @@ const urls = [];
 for (const l of LANGS) {
   put(pathOf(l) + "index.html", home(l)); urls.push(["", l]);
   for (const s of Object.keys(FLATS)) { put(pathOf(l, s) + "index.html", flat(l, s)); urls.push([s, l]); }
+  put(pathOf(l, NEAR) + "index.html", near(l)); urls.push([NEAR, l]);
 }
 for (const l of ["en", "el"]) for (const k of ["privacy", "terms"]) put(pathOf(l, k) + "index.html", legal(l, k));
 

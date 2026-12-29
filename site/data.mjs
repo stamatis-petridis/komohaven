@@ -26,7 +26,10 @@ export const FLATS = {
     rules: ["checkin", "checkout", "min", "nosmoke", "nopets", "noparty", "nokids"],
   },
 };
-// metres on foot or by road, from the Booking.com listings
+export const NEAR = "university-hospital"; // the page for university and hospital visitors, same address in every language
+// metres on foot or by road. First five from the Booking.com listings; uni and hospital from OpenStreetMap walking routes, 2026-12-29.
+// uni = the buildings in town at Panagi Tsaldari 1, not the campus outside town.
+// hospital = the Sismanogleio. A new hospital is due in late 2027: when it opens, change these two numbers and hosP in strings.mjs.
 export const PLACES = [
-  ["square", 550, 800], ["bus", 400, 650], ["train", 850, 1500], ["museum", 50, 1200], ["park", 650, 550],
+  ["square", 550, 800], ["bus", 400, 650], ["train", 850, 1500], ["museum", 50, 1200], ["park", 650, 550], ["uni", 350, 1000], ["hospital", 1400, 450],
 ];
