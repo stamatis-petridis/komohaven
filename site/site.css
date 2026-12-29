@@ -62,7 +62,7 @@ a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
 .near{display:grid;gap:52px clamp(36px,6vw,88px);padding-block:clamp(44px,7vw,96px)}.near section{display:grid;gap:16px;align-content:start}.near p{max-width:62ch}
 @media(min-width:900px){.near{grid-template-columns:1fr 1fr}}
 .near+.flat{padding-top:0}
-@media(min-width:641px){.head h1{max-width:52%}}
+@media(min-width:641px){.head .in h1{max-width:52%}.head .in p{max-width:min(34ch,50%)}}
 
 .how{position:relative;isolation:isolate;background:var(--sofa);color:#fff;padding-block:clamp(44px,7vw,96px);overflow:hidden}
 .how .wall{z-index:-1;opacity:.09}
